@@ -1,43 +1,24 @@
 import pytest
-from playwright.sync_api import Page, expect
+from pages.login_page import LoginPage
+from pages.TrainingManagement import TrainingManagementPage
+from playwright.sync_api import sync_playwright
 
-def test_login(page: Page) -> None:
-    page.set_default_timeout(60000)
-    page.set_default_navigation_timeout(60000)
-
-    # Login
-    page.goto("https://payv2.dev.adaptivegroups.asia/")
-    page.get_by_role("textbox", name="Type Your Company Code").fill("Sidco")
-    page.get_by_role("textbox", name="Type Your User Name").fill("Naveen")
-    page.get_by_role("textbox", name="Type Your Password").fill("Adaptive*123")
-    page.locator("input[value='Log In']").click()
-
-    # Wait for login to fully complete — wait for dashboard to appear
+def test_login(page):
+    login_page = LoginPage(page)
+    login_page.goto("https://payv2.dev.adaptivegroups.asia/")
+    login_page.fill(LoginPage.COMPANY_NAME, "sidco")
+    page.wait_for_timeout(2000) 
+    login_page.fill_and_blur(LoginPage.USER_NAME, "Ishwarya")
+    page.wait_for_timeout(2000)
+    login_page.fill_and_blur(LoginPage.PASSWORD, "Adaptive*123")
+    page.wait_for_timeout(2000)
+    login_page.click(LoginPage.LOGIN)
     page.wait_for_load_state("domcontentloaded")
-    page.wait_for_timeout(3000)  # buffer for session to establish
+    training_page = TrainingManagementPage(page)
+    training_page.goto("https://payv2.dev.adaptivegroups.asia/PAY/Payroll/TrainingManagement/")
+    page.wait_for_timeout(2000)
+    training_page.click(TrainingManagementPage.CREATE_NEW_BUTTON, index=0)
+    training_page.click(TrainingManagementPage.EMPLOYEE_NAME_INPUT, index=0)
+    training_page.select_by_label(TrainingManagementPage.EMPLOYEE_NAME_INPUT, "EMP-0510-JITHAN")
+    page.wait_for_timeout(2000)
 
-    # Navigate to Company
-    page.goto("https://payv2.dev.adaptivegroups.asia/Company")
-    page.wait_for_load_state("domcontentloaded")
-    page.wait_for_timeout(3000)  # buffer for dynamic content to render
-
-    # Take screenshot to debug what's on screen
-    page.screenshot(path="company_page.png")
-
-    # Wait explicitly for Details to be visible before clicking
-    page.wait_for_selector("[title='Details']", state="visible", timeout=60000)
-    page.locator("[title='Details']").click()
-
-    page.wait_for_load_state("domcontentloaded")
-    page.get_by_role("button", name="Organization Chart").click()
-
-    # Interact with dropdown
-    page.wait_for_selector("#structure-dropdown", state="visible")
-    page.locator("#structure-dropdown").select_option("false")
-    page.locator("#structure-dropdown").select_option("hierarchy")
-
-    # Button interactions
-    page.wait_for_selector("button:has-text('Reset')", state="visible")
-    page.get_by_role("button", name="Reset").click()
-    page.get_by_role("button", name="Collapse").click()
-    page.get_by_role("button", name="Expand").click()
